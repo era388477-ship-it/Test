@@ -1,0 +1,63 @@
+-- Загрузка библиотеки интерфейса Orion
+local OrionLib = loadstring(game:HttpGet(('https://githubusercontent.com')))()
+
+-- Создание главного окна скрипта
+local Window = OrionLib:MakeWindow({
+    Name = "Keyboard Escape Farm", 
+    HidePremium = false, 
+    SaveConfig = true, 
+    ConfigFolder = "OrionTest"
+})
+
+-- Переменная для контроля цикла автофарма
+getgenv().AutoFarm = false
+
+-- Функция для поиска зоны победы и телепортации
+-- ВАЖНО: Название "Workspace.Finish" или "Workspace.Wins" может отличаться в зависимости от карты.
+function doFarm()
+    while getgenv().AutoFarm do
+        pcall(function()
+            local player = game.Players.LocalPlayer
+            local character = player.Character or player.CharacterAdded:Wait()
+            local rootPart = character:WaitForChild("HumanoidRootPart")
+            
+            -- Попытка найти триггер победы (ищет блоки с именами Win, Finish или Trophy)
+            local finishZone = game.Workspace:FindFirstChild("Finish") or 
+                               game.Workspace:FindFirstChild("WinZone") or 
+                               game.Workspace:FindFirstChild("Wins")
+            
+            if finishZone then
+                -- Безопасное перемещение (Tween или прямая смена координат CFrame)
+                rootPart.CFrame = finishZone.CFrame
+            else
+                -- Если зона не найдена по имени, выводим предупреждение в консоль
+                warn("Зона финиша не найдена! Проверьте Workspace в Explorer.")
+            end
+        end)
+        -- Задержка в 3 секунды, чтобы античит не кикнул за слишком частые телепорты
+        task.wait(3) 
+    end
+end
+
+-- Создание вкладки "Farm"
+local FarmTab = Window:MakeTab({
+    Name = "Farm",
+    Icon = "rbxassetid://4483345998",
+    PremiumOnly = false
+})
+
+-- Создание переключателя (Toggle) для автофарма
+FarmTab:AddToggle({
+    Name = "Авто Фарм (Победы/Кубки)",
+    Default = false,
+    Callback = function(Value)
+        getgenv().AutoFarm = Value
+        if Value then
+            -- Запуск автофарма в отдельном потоке
+            task.spawn(doFarm)
+        end
+    end    
+})
+
+-- Инициализация интерфейса
+OrionLib:Init()
